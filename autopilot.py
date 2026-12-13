@@ -120,7 +120,7 @@ def clean_name(raw):
 
 def find_pet(species, exclude_ids):
     c = CFG["furfound"]
-    body = {"data": {"filterRadius": {"miles": c["radius_miles"], "postalcode": c["postal_code"]}}}
+    body = {"data": {"filterRadius": {"miles": c["radius_miles"], "postalcode": c["postal_code"]}}} if c.get("radius_miles") else {"data": {}}
     url = f"{RG}/public/animals/search/available/{species}/?include=pictures,orgs&sort=random&limit=50"
     r = requests.post(url, headers=rg_headers(), json=body, timeout=60)
     r.raise_for_status()

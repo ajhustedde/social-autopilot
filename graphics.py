@@ -70,7 +70,7 @@ def furfound_card(photo_path, pet, brand, out_path):
     pad = 72
 
     # tag on the photo
-    tag = brand.get("tag_text", "Adoptable near St. Louis")
+    tag = brand.get("tag_text", "Adoptable in {place}").format(place=pet.get("place") or "the US")
     tf = sans(30, 700)
     tw = d.textlength(tag, font=tf)
     d.rounded_rectangle((pad, 56, pad + tw + 48, 56 + 62), radius=31, fill=bg)

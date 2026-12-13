@@ -6,8 +6,8 @@ approval_hours: 14            # unapproved previews expire after this many hours
 furfound:
   enabled: true
   page_id: "1526767340519005"   # FurFound Facebook Page (Instagram is found through it)
-  postal_code: "63101"        # center of the search area (St. Louis)
-  radius_miles: 100           # social posts stay local; the app itself uses 250
+  postal_code: "63101"        # only used if radius_miles is set
+  radius_miles: null          # null = nationwide; set a number to limit to that many miles from postal_code
   species_rotation: [dogs, cats]   # alternates by day
   avoid_repeat_days: 365      # never feature the same pet twice within this window
   post_to: [instagram, facebook]
@@ -17,11 +17,11 @@ furfound:
     accent: "#D9653B"
     muted: "#6B7377"
     wordmark: "FurFound"
-    tag_text: "Adoptable near St. Louis"
+    tag_text: "Adoptable in {place}"
     cta: "A new adoptable pet every day"
   hashtags:
-    dogs: "#adoptdontshop #rescuedog #stlouis #stlpets #dogsofstl #adoptme"
-    cats: "#adoptdontshop #rescuecat #stlouis #stlpets #catsofstl #adoptme"
+    dogs: "#adoptdontshop #rescuedog #adoptme #shelterdog #adoptadog #dogsofinstagram"
+    cats: "#adoptdontshop #rescuecat #adoptme #sheltercat #adoptacat #catsofinstagram"
 
 anuvio:
   enabled: true

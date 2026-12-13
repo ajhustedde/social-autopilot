@@ -561,7 +561,12 @@ def whoami():
         print("Telegram chat IDs that messaged the bot:", ", ".join(map(str, chats)) or "none yet, send your bot a message")
     if not os.environ.get("META_SYSTEM_TOKEN"):
         return
-    print("Shelter handle check (aspca):", "works" if verify_handle("aspca") else "not available")
+    try:
+        ig = instagram_id(str(CFG["furfound"]["page_id"]))
+        r = graph("GET", ig, fields="business_discovery.username(aspca){username}")
+        print("Shelter handle check (aspca): works", r.get("business_discovery", {}).get("username"))
+    except Exception as e:
+        print("Shelter handle check (aspca) failed:", e)
     pages = graph("GET", "me/accounts", fields="name,id,instagram_business_account{id,username}")
     for p in pages.get("data", []):
         ig = p.get("instagram_business_account") or {}

@@ -260,6 +260,39 @@ def prepare_anuvio():
     print(f"Prepared Anuvio question {number}")
 
 
+def make_ad():
+    """Builds ad creatives (feed 4:5 and story 9:16) from a real adoptable pup and sends them to Telegram."""
+    c = CFG["furfound"]
+    exclude = history_ids("furfound", c["avoid_repeat_days"])
+    pet = None
+    for _ in range(3):
+        pet = find_pet("dogs", exclude)
+        if pet and pet["age"] in ("baby", "young", "adult"):
+            break
+    if not pet:
+        tg_text("Ad maker: no pups with photos found right now. Try again later.")
+        return
+    MEDIA.mkdir(exist_ok=True)
+    raw = MEDIA / f"raw-ad-{pet['id']}.jpg"
+    raw.write_bytes(requests.get(pet["photo"], timeout=60).content)
+    place = ", ".join(x for x in (pet["city"], pet["state"]) if x)
+    info = {"name": pet["name"], "place": place}
+    stamp = now().strftime("%Y%m%d")
+    feed = MEDIA / f"ad-feed-{stamp}-{pet['id']}.jpg"
+    story = MEDIA / f"ad-story-{stamp}-{pet['id']}.jpg"
+    graphics.ad_card(raw, info, c["brand"], feed, (1080, 1350))
+    graphics.ad_card(raw, info, c["brand"], story, (1080, 1920))
+    raw.unlink(missing_ok=True)
+    note = (f"AD creative: {pet['name']} at {pet['shelter']} ({place}).\n"
+            f"Feed size above, story size next. Captions are in the repo under ads/captions.md.\n"
+            f"Swap in a fresh pup every week or two so you never advertise a dog who was already adopted.")
+    for f in (feed, story):
+        with open(f, "rb") as fh:
+            tg("sendPhoto", chat_id=env("TELEGRAM_CHAT_ID"), caption=note if f == feed else "Story size",
+               files={"photo": fh})
+    print(f"Made ad for {pet['name']} ({pet['id']})")
+
+
 # ---------- Meta publishing ----------
 
 def graph(method, path, **params):
@@ -453,6 +486,8 @@ if __name__ == "__main__":
         prepare_anuvio()
     elif args[:1] == ["poll"]:
         poll()
+    elif args[:1] == ["ad"]:
+        make_ad()
     elif args[:1] == ["whoami"]:
         whoami()
     elif args[:1] == ["demo"]:

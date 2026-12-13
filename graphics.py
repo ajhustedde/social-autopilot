@@ -128,3 +128,58 @@ def anuvio_card(question, number, brand, out_path):
 
     img.save(out_path, "JPEG", quality=92)
     return out_path
+
+
+def ad_card(photo_path, pet, brand, out_path, size=(1080, 1350)):
+    """Ad creative: full bleed photo, bold headline, pet tag, App Store call to action."""
+    w, h = size
+    bg, ink, accent, soft = (_hex(brand[k]) for k in ("background", "ink", "accent", "muted"))
+    photo = Image.open(photo_path).convert("RGB")
+    img = ImageOps.fit(photo, (w, h), Image.LANCZOS, centering=(0.5, 0.4))
+
+    # darken the bottom so text reads over any photo
+    shade = Image.new("L", (1, h))
+    start = int(h * 0.45)
+    for y in range(h):
+        shade.putpixel((0, y), 0 if y < start else min(225, int(((y - start) / (h - start)) ** 0.8 * 300)))
+    dark = Image.new("RGB", (w, h), (18, 22, 24))
+    img = Image.composite(dark, img, shade.resize((w, h)))
+
+    d = ImageDraw.Draw(img)
+    pad = 72
+    tall = h > w * 1.5
+
+    # pet tag up top
+    tag = f"{pet['name']}  ·  {pet['place']}"
+    tf = sans(32, 700)
+    tw = d.textlength(tag, font=tf)
+    top = 150 if tall else 64
+    d.rounded_rectangle((pad, top, pad + tw + 52, top + 66), radius=33, fill=bg)
+    d.text((pad + 26, top + 33), tag, font=tf, fill=ink, anchor="lm")
+
+    # bottom block, laid out upward from the button
+    btn_h = 104
+    btn_y = h - (330 if tall else 225)
+    hf, hlines, hsize = _fit_text(d, brand.get("ad_headline", "Your next best friend is already waiting."),
+                                  lambda s: serif(s, 800), w - 2 * pad, 300, 104, 64, spacing=1.08)
+    sub = brand.get("ad_sub", "Meet one adoptable shelter pet near you every day.")
+    sf = sans(38, 600)
+    slines = _wrap(d, sub, sf, w - 2 * pad)[:2]
+    block = len(hlines) * hsize * 1.08 + 24 + len(slines) * 52 + 40
+    y = btn_y - block
+    for ln in hlines:
+        d.text((pad, y), ln, font=hf, fill=(255, 255, 255))
+        y += hsize * 1.08
+    y += 24
+    for ln in slines:
+        d.text((pad, y), ln, font=sf, fill=(230, 230, 228))
+        y += 52
+
+    d.rounded_rectangle((pad, btn_y, w - pad, btn_y + btn_h), radius=btn_h // 2, fill=accent)
+    d.text((w // 2, btn_y + btn_h // 2), brand.get("ad_cta", "Get FurFound on the App Store"),
+           font=sans(40, 800), fill=(255, 255, 255), anchor="mm")
+    d.text((w // 2, btn_y + btn_h + 50), brand.get("wordmark", "FurFound"), font=serif(40, 800),
+           fill=(255, 255, 255), anchor="mm")
+
+    img.save(out_path, "JPEG", quality=92)
+    return out_path

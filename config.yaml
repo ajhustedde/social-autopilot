@@ -19,6 +19,9 @@ furfound:
     wordmark: "FurFound"
     tag_text: "Adoptable in {place}"
     cta: "A new adoptable pet every day"
+    ad_headline: "Your next best friend is already waiting."
+    ad_sub: "Meet one adoptable shelter pet near you every day."
+    ad_cta: "Get FurFound on the App Store"
   hashtags:
     dogs: "#adoptdontshop #rescuedog #adoptme #shelterdog #adoptadog #dogsofinstagram"
     cats: "#adoptdontshop #rescuecat #adoptme #sheltercat #adoptacat #catsofinstagram"

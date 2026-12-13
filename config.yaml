@@ -7,7 +7,7 @@ furfound:
   enabled: true
   page_id: "1526767340519005"   # FurFound Facebook Page (Instagram is found through it)
   postal_code: "63101"        # center of the search area (St. Louis)
-  radius_miles: 250
+  radius_miles: 100           # social posts stay local; the app itself uses 250
   species_rotation: [dogs, cats]   # alternates by day
   avoid_repeat_days: 365      # never feature the same pet twice within this window
   post_to: [instagram]        # add facebook once a FurFound Page exists

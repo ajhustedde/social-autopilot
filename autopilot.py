@@ -77,6 +77,14 @@ def tg(method, **kw):
     return body["result"]
 
 
+def ack(cq_id, text):
+    """Acknowledge a button tap. Telegram only accepts this for a short time, so it is best effort."""
+    try:
+        tg("answerCallbackQuery", callback_query_id=cq_id, text=text)
+    except Exception:
+        pass
+
+
 def tg_text(text):
     return tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text=text, disable_web_page_preview=True)
 
@@ -345,17 +353,18 @@ def poll():
     updates = tg("getUpdates", offset=tstate["offset"], timeout=0, allowed_updates=["callback_query"])
     for u in updates:
         tstate["offset"] = u["update_id"] + 1
+        save("telegram.json", tstate)
         cq = u.get("callback_query")
         if not cq or str(cq["from"]["id"]) != me:
             continue
         action, _, pid = (cq.get("data") or "").partition(":")
         post = pending.get(pid)
         if not post:
-            tg("answerCallbackQuery", callback_query_id=cq["id"], text="That preview already expired or was handled.")
+            ack(cq["id"], "That preview already expired or was handled.")
             continue
 
         if action == "ok":
-            tg("answerCallbackQuery", callback_query_id=cq["id"], text="Publishing...")
+            ack(cq["id"], "Publishing...")
             try:
                 links, blocked = publish(post)
             except Exception as e:
@@ -371,12 +380,12 @@ def poll():
         elif action == "skip":
             pending.pop(pid)
             finish(post, "skipped")
-            tg("answerCallbackQuery", callback_query_id=cq["id"], text="Skipped. Nothing posted.")
+            ack(cq["id"], "Skipped. Nothing posted.")
         elif action == "next" and post["kind"] == "furfound":
             pending.pop(pid)
             finish(post, "skipped")
             save("pending.json", pending)
-            tg("answerCallbackQuery", callback_query_id=cq["id"], text="Finding another pet...")
+            ack(cq["id"], "Finding another pet...")
             prepare_furfound(extra_exclude=[post["ref"]])
             pending = load("pending.json", {})
         save("pending.json", pending)

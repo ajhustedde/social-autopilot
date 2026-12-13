@@ -183,3 +183,35 @@ def ad_card(photo_path, pet, brand, out_path, size=(1080, 1350)):
 
     img.save(out_path, "JPEG", quality=92)
     return out_path
+
+
+def pinned_cover(photo_path, pet, brand, out_path):
+    """Slide 1 of the pinned carousel: a real adoptable pet with the FurFound promise."""
+    bg, ink, accent, soft = (_hex(brand[k]) for k in ("background", "ink", "accent", "muted"))
+    img = Image.new("RGB", (W, H), bg)
+    pad = 88
+    photo = ImageOps.fit(Image.open(photo_path).convert("RGB"), (W - 2 * pad, 700), Image.LANCZOS, centering=(0.5, 0.35))
+    mask = Image.new("L", photo.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, *photo.size), 48, fill=255)
+    img.paste(photo, (pad, 80), mask)
+    d = ImageDraw.Draw(img)
+
+    tag = f"Adoptable now  ·  {pet['name']}, {pet['place']}"
+    tf = sans(30, 700)
+    tw = d.textlength(tag, font=tf)
+    d.rounded_rectangle((pad + 28, 110, pad + 28 + tw + 48, 172), radius=31, fill=bg)
+    d.text((pad + 52, 141), tag, font=tf, fill=ink, anchor="lm")
+
+    y = 80 + 700 + 52
+    for ln in ["One shelter pet.", "Every day."]:
+        d.text((pad, y), ln, font=serif(92, 800), fill=ink)
+        y += 100
+    y += 16
+    for ln in _wrap(d, "Meet an adoptable dog or cat near you, every morning on your home screen.", sans(36, 600), W - 2 * pad):
+        d.text((pad, y), ln, font=sans(36, 600), fill=soft)
+        y += 48
+    d.line((pad, H - 120, W - pad, H - 120), fill=soft, width=2)
+    d.text((pad, H - 68), brand.get("wordmark", "FurFound"), font=serif(44, 800), fill=ink, anchor="lm")
+    d.text((W - pad, H - 68), "1 / 3", font=sans(28, 700), fill=soft, anchor="rm")
+    img.save(out_path, "JPEG", quality=93)
+    return out_path

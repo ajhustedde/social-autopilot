@@ -94,7 +94,7 @@ def send_preview(post):
                 {"text": "Skip", "callback_data": f"skip:{post['id']}"}]]
     if post["kind"] == "furfound":
         buttons.append([{"text": "Different pet", "callback_data": f"next:{post['id']}"}])
-    where = " + ".join(CFG[post["kind"]]["post_to"])
+    where = "instagram carousel (3 slides)" if post["kind"] == "pinned" else " + ".join(CFG[post["kind"]]["post_to"])
     head = f"{post['kind'].upper()} preview for {where}\n\n"
     caption = (head + post["caption"])[:1020]
     with open(ROOT / post["image"], "rb") as fh:
@@ -260,6 +260,36 @@ def prepare_anuvio():
     print(f"Prepared Anuvio question {number}")
 
 
+def prepare_pinned():
+    """Pinned carousel: slide 1 is a real adoptable dog, slides 2 and 3 are fixed. Sent to Telegram for approval."""
+    c = CFG["furfound"]
+    pet = None
+    for _ in range(3):
+        pet = find_pet("dogs", set())
+        if pet and pet["age"] in ("baby", "young", "adult"):
+            break
+    if not pet:
+        tg_text("Pinned post: no dogs with photos found right now. Try again later.")
+        return
+    MEDIA.mkdir(exist_ok=True)
+    raw = MEDIA / f"raw-pin-{pet['id']}.jpg"
+    raw.write_bytes(requests.get(pet["photo"], timeout=60).content)
+    place = ", ".join(x for x in (pet["city"], pet["state"]) if x)
+    cover = MEDIA / f"pinned-1-{now().strftime('%Y%m%d')}-{pet['id']}.jpg"
+    graphics.pinned_cover(raw, {"name": pet["name"], "place": place}, c["brand"], cover)
+    raw.unlink(missing_ok=True)
+    caption = (ROOT / "assets" / "pinned-caption.txt").read_text().strip()
+    post = {"id": uuid.uuid4().hex[:10], "kind": "pinned", "ref": pet["id"], "species": "dogs",
+            "title": f"Pinned post ({pet['name']})", "image": str(cover.relative_to(ROOT)),
+            "images": [str(cover.relative_to(ROOT)), "assets/pinned-2.jpg", "assets/pinned-3.jpg"],
+            "caption": caption, "created": now().isoformat()}
+    send_preview(post)
+    pending = load("pending.json", {})
+    pending[post["id"]] = post
+    save("pending.json", pending)
+    print(f"Prepared pinned carousel with {pet['name']} ({pet['id']})")
+
+
 def make_ad():
     """Builds ad creatives (feed 4:5 and story 9:16) from a real adoptable pup and sends them to Telegram."""
     c = CFG["furfound"]
@@ -332,6 +362,36 @@ def post_instagram(ig_id, image_urls, caption):
     raise last
 
 
+def post_instagram_carousel(ig_id, image_paths, caption):
+    children = []
+    for p in image_paths:
+        last = None
+        for url in public_urls(p):
+            try:
+                cid = graph("POST", f"{ig_id}/media", image_url=url, is_carousel_item="true")["id"]
+                for _ in range(20):
+                    st = graph("GET", cid, fields="status_code").get("status_code")
+                    if st == "FINISHED":
+                        break
+                    if st == "ERROR":
+                        raise RuntimeError("Instagram could not process a carousel image")
+                    time.sleep(3)
+                children.append(cid)
+                last = None
+                break
+            except Exception as e:
+                last = e
+        if last:
+            raise last
+    parent = graph("POST", f"{ig_id}/media", media_type="CAROUSEL", children=",".join(children), caption=caption)["id"]
+    for _ in range(20):
+        if graph("GET", parent, fields="status_code").get("status_code") == "FINISHED":
+            break
+        time.sleep(3)
+    media_id = graph("POST", f"{ig_id}/media_publish", creation_id=parent)["id"]
+    return graph("GET", media_id, fields="permalink").get("permalink", "") or f"instagram media {media_id}"
+
+
 def post_facebook(page_id, image_urls, caption):
     page_token = graph("GET", page_id, fields="access_token")["access_token"]
     res = graph("POST", f"{page_id}/photos", url=image_urls[0], message=caption, access_token=page_token)
@@ -340,11 +400,15 @@ def post_facebook(page_id, image_urls, caption):
 
 def publish(post):
     kind = post["kind"]
-    if kind == "furfound" and not DRY:
+    if kind in ("furfound", "pinned") and not DRY:
         if not still_available(post["ref"], post["species"]):
             return None, f"{post['title']} is no longer listed as available, so nothing was posted. Tap Different pet next time or wait for tomorrow."
     if DRY:
         return ["dry run"], None
+    if kind == "pinned":
+        page_id = str(CFG["furfound"]["page_id"])
+        link = post_instagram_carousel(instagram_id(page_id), post["images"], post["caption"])
+        return [link, "Now open it in Instagram, tap the three dots, and choose Pin to your profile."], None
     urls = public_urls(post["image"])
     page_id = str(CFG[kind]["page_id"])
     links = []
@@ -486,6 +550,8 @@ if __name__ == "__main__":
         prepare_anuvio()
     elif args[:1] == ["poll"]:
         poll()
+    elif args[:2] == ["prepare", "pinned"]:
+        prepare_pinned()
     elif args[:1] == ["ad"]:
         make_ad()
     elif args[:1] == ["whoami"]:

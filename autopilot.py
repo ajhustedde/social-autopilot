@@ -185,10 +185,15 @@ def shelter_handle(pet):
             site = "https://" + site
         try:
             html = requests.get(site, timeout=20, headers={"User-Agent": "Mozilla/5.0 FurFound"}).text
+            found = []
             for h in IG_LINK.findall(html):
-                if h.lower() not in IG_SKIP and verify_handle(h):
-                    handle = h
-                    break
+                if h.lower() not in IG_SKIP and h.lower() not in [f.lower() for f in found]:
+                    found.append(h)
+            matches = [h for h in found if handle_matches(h, pet)]
+            if matches:
+                handle = matches[0]
+            elif len(found) == 1:
+                handle = found[0]
         except Exception:
             pass
     cache[key] = handle or ""
@@ -196,14 +201,14 @@ def shelter_handle(pet):
     return handle
 
 
-def verify_handle(h):
-    """True only if Instagram confirms a business or creator account with this exact handle."""
-    try:
-        ig = instagram_id(str(CFG["furfound"]["page_id"]))
-        found = graph("GET", ig, fields=f"business_discovery.username({h}){{username}}")
-        return found.get("business_discovery", {}).get("username", "").lower() == h.lower()
-    except Exception:
-        return False
+def handle_matches(h, pet):
+    """Instagram blocks handle lookups for new apps, so accept a handle only when it clearly belongs to this shelter:
+    it shares a real word with the shelter's name or website, or it is the only Instagram account the site links to."""
+    stop = {"the", "and", "of", "for", "inc", "animal", "animals", "rescue", "rescues", "pet", "pets", "dog", "dogs",
+            "cat", "cats", "humane", "society", "shelter", "league", "county", "city", "center", "www", "com", "org", "net", "https", "http"}
+    words = set(re.findall(r"[a-z]{4,}", (pet["shelter"] + " " + (pet.get("org_url") or "")).lower())) - stop
+    hl = h.lower()
+    return any(w in hl for w in words)
 
 
 # ---------- prepare ----------
@@ -561,12 +566,6 @@ def whoami():
         print("Telegram chat IDs that messaged the bot:", ", ".join(map(str, chats)) or "none yet, send your bot a message")
     if not os.environ.get("META_SYSTEM_TOKEN"):
         return
-    try:
-        ig = instagram_id(str(CFG["furfound"]["page_id"]))
-        r = graph("GET", ig, fields="business_discovery.username(aspca){username}")
-        print("Shelter handle check (aspca): works", r.get("business_discovery", {}).get("username"))
-    except Exception as e:
-        print("Shelter handle check (aspca) failed:", e)
     pages = graph("GET", "me/accounts", fields="name,id,instagram_business_account{id,username}")
     for p in pages.get("data", []):
         ig = p.get("instagram_business_account") or {}

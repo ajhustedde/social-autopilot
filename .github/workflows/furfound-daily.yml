@@ -22,10 +22,6 @@ jobs:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       META_SYSTEM_TOKEN: ${{ secrets.META_SYSTEM_TOKEN }}
-      FURFOUND_IG_USER_ID: ${{ secrets.FURFOUND_IG_USER_ID }}
-      FURFOUND_PAGE_ID: ${{ secrets.FURFOUND_PAGE_ID }}
-      ANUVIO_IG_USER_ID: ${{ secrets.ANUVIO_IG_USER_ID }}
-      ANUVIO_PAGE_ID: ${{ secrets.ANUVIO_PAGE_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

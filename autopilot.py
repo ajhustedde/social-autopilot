@@ -305,14 +305,21 @@ def publish(post):
     if DRY:
         return ["dry run"], None
     urls = public_urls(post["image"])
-    prefix = kind.upper()
+    page_id = str(CFG[kind]["page_id"])
     links = []
     for channel in CFG[kind]["post_to"]:
         if channel == "instagram":
-            links.append(post_instagram(env(f"{prefix}_IG_USER_ID"), urls, post["caption"]))
+            links.append(post_instagram(instagram_id(page_id), urls, post["caption"]))
         elif channel == "facebook":
-            links.append(post_facebook(env(f"{prefix}_PAGE_ID"), urls, post["caption"]))
+            links.append(post_facebook(page_id, urls, post["caption"]))
     return links, None
+
+
+def instagram_id(page_id):
+    ig = graph("GET", page_id, fields="instagram_business_account").get("instagram_business_account")
+    if not ig:
+        raise RuntimeError(f"Facebook Page {page_id} has no linked Instagram Business account yet")
+    return ig["id"]
 
 
 # ---------- poll ----------

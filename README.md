@@ -71,14 +71,7 @@ Repo > Settings > Secrets and variables > Actions > **New repository secret**. A
 | `TELEGRAM_CHAT_ID` | from step 4 |
 | `META_SYSTEM_TOKEN` | from step 3 |
 
-Next, go to the **Actions** tab > **Find my Meta IDs** > Run workflow. Open the log, then add the IDs it prints:
-
-| Secret | Value |
-|---|---|
-| `FURFOUND_IG_USER_ID` | IG_USER_ID on the FurFound line |
-| `ANUVIO_IG_USER_ID` | IG_USER_ID on the Anuvio line |
-| `ANUVIO_PAGE_ID` | PAGE_ID on the Anuvio line |
-| `FURFOUND_PAGE_ID` | optional, only if FurFound also posts to Facebook |
+The Facebook Page IDs live in `config.yaml`, and the bot finds each linked Instagram account through its Page, so these 4 secrets are all it needs.
 
 ### 7. Test it
 1. Actions > **FurFound daily pet** > Run workflow. A preview should land in Telegram within a minute.

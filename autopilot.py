@@ -405,6 +405,12 @@ def prune_media(pending, keep_days=21):
 # ---------- helpers ----------
 
 def whoami():
+    if os.environ.get("TELEGRAM_BOT_TOKEN"):
+        r = requests.get(f"https://api.telegram.org/bot{env('TELEGRAM_BOT_TOKEN')}/getUpdates", timeout=30).json()
+        chats = {(u.get("message") or {}).get("chat", {}).get("id") for u in r.get("result", [])} - {None}
+        print("Telegram chat IDs that messaged the bot:", ", ".join(map(str, chats)) or "none yet, send your bot a message")
+    if not os.environ.get("META_SYSTEM_TOKEN"):
+        return
     pages = graph("GET", "me/accounts", fields="name,id,instagram_business_account{id,username}")
     for p in pages.get("data", []):
         ig = p.get("instagram_business_account") or {}

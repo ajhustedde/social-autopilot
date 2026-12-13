@@ -4,7 +4,7 @@ Pick one per ad. Swap the pup every week or two so the ad never shows a dog who 
 
 ## Mission (best for cold audiences)
 **Primary text**
-Right now, thousands of shelter dogs are waiting for someone to notice them. FurFound puts one adoptable pet near you on your phone every day, straight from local shelters and rescues. For the pets who have waited longest, we cover the adoption fee. Try it free for 3 days.
+Right now, thousands of shelter dogs are waiting for someone to notice them. FurFound puts one adoptable pet near you on your phone every day, straight from local shelters and rescues. Try it free for 3 days.
 
 **Headline:** Meet your next best friend
 **Button:** Download

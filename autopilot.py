@@ -151,6 +151,8 @@ def find_pet(species, exclude_ids):
             "size": (at.get("sizeGroup") or "").lower(),
             "photo": photo,
             "shelter": org["name"].replace("-", " "),
+            "org_id": orgs[0].get("id") if orgs and orgs[0] else None,
+            "org_url": org.get("url") or "",
             "city": org.get("city", ""),
             "state": org.get("state", ""),
         }
@@ -162,6 +164,46 @@ def still_available(pet_id, species):
     r = requests.post(f"{RG}/public/animals/search/available/{species}/", headers=rg_headers(), json=body, timeout=60)
     r.raise_for_status()
     return any(a["id"] == pet_id for a in r.json().get("data", []))
+
+
+# ---------- shelter Instagram handles ----------
+
+IG_LINK = re.compile(r"instagram\.com/([A-Za-z0-9_.]{2,30})/?(?:[?\"'#]|$)", re.I)
+IG_SKIP = {"p", "explore", "accounts", "reel", "reels", "stories", "tv", "about", "developer", "legal", "instagram", "share"}
+
+
+def shelter_handle(pet):
+    """Finds the shelter's Instagram handle from its own website, confirms it with Instagram, and caches it."""
+    key = str(pet.get("org_id") or pet["shelter"])
+    cache = load("shelter_handles.json", {})
+    if key in cache:
+        return cache[key] or None
+    handle = None
+    site = pet.get("org_url") or ""
+    if site:
+        if not site.startswith("http"):
+            site = "https://" + site
+        try:
+            html = requests.get(site, timeout=20, headers={"User-Agent": "Mozilla/5.0 FurFound"}).text
+            for h in IG_LINK.findall(html):
+                if h.lower() not in IG_SKIP and verify_handle(h):
+                    handle = h
+                    break
+        except Exception:
+            pass
+    cache[key] = handle or ""
+    save("shelter_handles.json", cache)
+    return handle
+
+
+def verify_handle(h):
+    """True only if Instagram confirms a business or creator account with this exact handle."""
+    try:
+        ig = instagram_id(str(CFG["furfound"]["page_id"]))
+        found = graph("GET", ig, fields=f"business_discovery.username({h}){{username}}")
+        return found.get("business_discovery", {}).get("username", "").lower() == h.lower()
+    except Exception:
+        return False
 
 
 # ---------- prepare ----------
@@ -180,14 +222,15 @@ def history_ids(kind, days=None):
 
 def furfound_caption(p):
     pron = {"female": "she", "male": "he"}.get(p["sex"], "they")
+    who = f"{p['shelter']} (@{p['handle']})" if p.get("handle") else p["shelter"]
     details = " ".join(x for x in (p["age"], p["sex"], p["breed"]) if x).strip()
     details = details[:1].upper() + details[1:] if details else "A sweet rescue"
     place = ", ".join(x for x in (p["city"], p["state"]) if x)
     tags = CFG["furfound"]["hashtags"][p["species"]]
     return (
         f"Meet {p['name']}.\n\n"
-        f"{details}, waiting at {p['shelter']}{' in ' + place if place else ''}.\n\n"
-        f"If {pron} could be the one, reach out to {p['shelter']} or find {p['name']} in the FurFound app.\n\n"
+        f"{details}, waiting at {who}{' in ' + place if place else ''}.\n\n"
+        f"If {pron} could be the one, reach out to {('@' + p['handle']) if p.get('handle') else p['shelter']} or find {p['name']} in the FurFound app.\n\n"
         f"FurFound shows you one adoptable pet near you every day. Try it free for 3 days on the App Store.\n\n"
         f"{tags}"
     )
@@ -205,6 +248,7 @@ def prepare_furfound(extra_exclude=()):
         tg_text("FurFound: no new pets with photos found in range today. Nothing was posted.")
         return
 
+    pet["handle"] = shelter_handle(pet)
     MEDIA.mkdir(exist_ok=True)
     stamp = now().strftime("%Y%m%d-%H%M")
     raw = MEDIA / f"raw-{pet['id']}.jpg"
@@ -517,6 +561,7 @@ def whoami():
         print("Telegram chat IDs that messaged the bot:", ", ".join(map(str, chats)) or "none yet, send your bot a message")
     if not os.environ.get("META_SYSTEM_TOKEN"):
         return
+    print("Shelter handle check (aspca):", "works" if verify_handle("aspca") else "not available")
     pages = graph("GET", "me/accounts", fields="name,id,instagram_business_account{id,username}")
     for p in pages.get("data", []):
         ig = p.get("instagram_business_account") or {}

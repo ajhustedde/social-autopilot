@@ -1,0 +1,439 @@
+#!/usr/bin/env python3
+"""
+Social Autopilot for FurFound and Anuvio.
+
+  python autopilot.py prepare furfound   build today's shelter pet post and send a Telegram preview
+  python autopilot.py prepare anuvio     build this week's interview question post and send a preview
+  python autopilot.py poll               read Telegram button taps and publish approved posts
+  python autopilot.py whoami             list the Facebook Pages and Instagram IDs your Meta token can reach
+  python autopilot.py demo               render sample graphics into media/ with no network calls
+
+Nothing is ever published without a "Post it" tap from your Telegram account.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import uuid
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import requests
+import yaml
+
+import graphics
+
+ROOT = Path(__file__).parent
+STATE = ROOT / "state"
+MEDIA = ROOT / "media"
+TZ = ZoneInfo("America/Chicago")
+CFG = yaml.safe_load((ROOT / "config.yaml").read_text())
+GRAPH = f"https://graph.facebook.com/{CFG.get('graph_version', 'v23.0')}"
+RG = "https://api.rescuegroups.org/v5"
+DRY = os.environ.get("DRY_RUN") == "1"
+
+
+def env(name, required=True):
+    v = os.environ.get(name, "").strip()
+    if required and not v:
+        sys.exit(f"Missing secret: {name}. Add it under GitHub repo Settings > Secrets and variables > Actions.")
+    return v
+
+
+def now():
+    return datetime.now(TZ)
+
+
+# ---------- state ----------
+
+def load(name, default):
+    p = STATE / name
+    return json.loads(p.read_text()) if p.exists() else default
+
+
+def save(name, data):
+    STATE.mkdir(exist_ok=True)
+    (STATE / name).write_text(json.dumps(data, indent=2))
+
+
+# ---------- Telegram ----------
+
+def tg(method, **kw):
+    if DRY:
+        print(f"[dry run] telegram {method}", {k: v for k, v in kw.items() if k != "files"})
+        return [] if method == "getUpdates" else {"message_id": 0}
+    url = f"https://api.telegram.org/bot{env('TELEGRAM_BOT_TOKEN')}/{method}"
+    files = kw.pop("files", None)
+    if files:
+        r = requests.post(url, data=kw, files=files, timeout=60)
+    else:
+        r = requests.post(url, json=kw, timeout=60)
+    body = r.json()
+    if not body.get("ok"):
+        raise RuntimeError(f"Telegram {method} failed: {body}")
+    return body["result"]
+
+
+def tg_text(text):
+    return tg("sendMessage", chat_id=env("TELEGRAM_CHAT_ID"), text=text, disable_web_page_preview=True)
+
+
+def send_preview(post):
+    buttons = [[{"text": "Post it", "callback_data": f"ok:{post['id']}"},
+                {"text": "Skip", "callback_data": f"skip:{post['id']}"}]]
+    if post["kind"] == "furfound":
+        buttons.append([{"text": "Different pet", "callback_data": f"next:{post['id']}"}])
+    where = " + ".join(CFG[post["kind"]]["post_to"])
+    head = f"{post['kind'].upper()} preview for {where}\n\n"
+    caption = (head + post["caption"])[:1020]
+    with open(ROOT / post["image"], "rb") as fh:
+        msg = tg("sendPhoto", chat_id=env("TELEGRAM_CHAT_ID"), caption=caption,
+                 reply_markup=json.dumps({"inline_keyboard": buttons}),
+                 files={"photo": fh})
+    post["telegram_message_id"] = msg["message_id"]
+
+
+# ---------- RescueGroups ----------
+
+def rg_headers():
+    return {"Authorization": env("RESCUEGROUPS_API_KEY"), "Content-Type": "application/vnd.api+json"}
+
+
+def clean_name(raw):
+    name = re.sub(r"[\(\[\*].*?[\)\]\*]", "", raw or "").strip()
+    name = re.sub(r"\s+", " ", name.replace("-", " ")).strip()
+    if name.isupper() or name.islower():
+        name = name.title()
+    return name or "this sweetheart"
+
+
+def find_pet(species, exclude_ids):
+    c = CFG["furfound"]
+    body = {"data": {"filterRadius": {"miles": c["radius_miles"], "postalcode": c["postal_code"]}}}
+    url = f"{RG}/public/animals/search/available/{species}/?include=pictures,orgs&sort=random&limit=50"
+    r = requests.post(url, headers=rg_headers(), json=body, timeout=60)
+    r.raise_for_status()
+    data = r.json()
+    inc = {(i["type"], i["id"]): i for i in data.get("included", [])}
+
+    for a in data.get("data", []):
+        if a["id"] in exclude_ids:
+            continue
+        at, rel = a.get("attributes", {}), a.get("relationships", {})
+        pics = [inc.get(("pictures", p["id"])) for p in rel.get("pictures", {}).get("data", [])]
+        pics = [p for p in pics if p]
+        if not pics:
+            continue
+        pa = pics[0]["attributes"]
+        photo = (pa.get("large") or pa.get("original") or {}).get("url")
+        orgs = [inc.get(("orgs", o["id"])) for o in rel.get("orgs", {}).get("data", [])]
+        org = (orgs[0] or {}).get("attributes", {}) if orgs and orgs[0] else {}
+        if not photo or not org.get("name"):
+            continue
+        return {
+            "id": a["id"],
+            "species": species,
+            "name": clean_name(at.get("name")),
+            "age": (at.get("ageGroup") or "").lower(),
+            "sex": (at.get("sex") or "").lower(),
+            "breed": (at.get("breedString") or at.get("breedPrimary") or "").replace("-", " "),
+            "size": (at.get("sizeGroup") or "").lower(),
+            "photo": photo,
+            "shelter": org["name"].replace("-", " "),
+            "city": org.get("city", ""),
+            "state": org.get("state", ""),
+        }
+    return None
+
+
+def still_available(pet_id, species):
+    body = {"data": {"filters": [{"fieldName": "animals.id", "operation": "equals", "criteria": pet_id}]}}
+    r = requests.post(f"{RG}/public/animals/search/available/{species}/", headers=rg_headers(), json=body, timeout=60)
+    r.raise_for_status()
+    return any(a["id"] == pet_id for a in r.json().get("data", []))
+
+
+# ---------- prepare ----------
+
+def history_ids(kind, days=None):
+    cutoff = now() - timedelta(days=days) if days else None
+    out = set()
+    for h in load("history.json", []):
+        if h["kind"] != kind:
+            continue
+        if cutoff and datetime.fromisoformat(h["date"]) < cutoff:
+            continue
+        out.add(h["ref"])
+    return out
+
+
+def furfound_caption(p):
+    pron = {"female": "she", "male": "he"}.get(p["sex"], "they")
+    details = " ".join(x for x in (p["age"], p["sex"], p["breed"]) if x).strip()
+    details = details[:1].upper() + details[1:] if details else "A sweet rescue"
+    place = ", ".join(x for x in (p["city"], p["state"]) if x)
+    tags = CFG["furfound"]["hashtags"][p["species"]]
+    return (
+        f"Meet {p['name']}.\n\n"
+        f"{details}, waiting at {p['shelter']}{' in ' + place if place else ''}.\n\n"
+        f"If {pron} could be the one, reach out to {p['shelter']} or find {p['name']} in the FurFound app.\n\n"
+        f"FurFound shows you one adoptable pet near you every day. Try it free for 3 days on the App Store.\n\n"
+        f"{tags}"
+    )
+
+
+def prepare_furfound(extra_exclude=()):
+    c = CFG["furfound"]
+    rotation = c["species_rotation"]
+    species = rotation[now().timetuple().tm_yday % len(rotation)]
+    exclude = history_ids("furfound", c["avoid_repeat_days"]) | set(extra_exclude)
+    exclude |= {p["ref"] for p in load("pending.json", {}).values()}
+
+    pet = find_pet(species, exclude) or find_pet(rotation[(rotation.index(species) + 1) % len(rotation)], exclude)
+    if not pet:
+        tg_text("FurFound: no new pets with photos found in range today. Nothing was posted.")
+        return
+
+    MEDIA.mkdir(exist_ok=True)
+    stamp = now().strftime("%Y%m%d-%H%M")
+    raw = MEDIA / f"raw-{pet['id']}.jpg"
+    raw.write_bytes(requests.get(pet["photo"], timeout=60).content)
+    out = MEDIA / f"furfound-{stamp}-{pet['id']}.jpg"
+    details = " ".join(x for x in (pet["age"], pet["sex"], pet["breed"]) if x)
+    graphics.furfound_card(raw, {
+        "name": pet["name"],
+        "details": details[:1].upper() + details[1:],
+        "shelter": pet["shelter"],
+        "place": ", ".join(x for x in (pet["city"], pet["state"]) if x),
+    }, c["brand"], out)
+    raw.unlink(missing_ok=True)
+
+    post = {"id": uuid.uuid4().hex[:10], "kind": "furfound", "ref": pet["id"], "species": species,
+            "title": pet["name"], "image": str(out.relative_to(ROOT)), "caption": furfound_caption(pet),
+            "created": now().isoformat()}
+    send_preview(post)
+    pending = load("pending.json", {})
+    pending[post["id"]] = post
+    save("pending.json", pending)
+    print(f"Prepared FurFound post for {pet['name']} ({pet['id']})")
+
+
+def prepare_anuvio():
+    c = CFG["anuvio"]
+    questions = yaml.safe_load((ROOT / "questions.yaml").read_text())["questions"]
+    used = history_ids("anuvio") | {p["ref"] for p in load("pending.json", {}).values()}
+    fresh = [q for q in questions if q not in used]
+    if not fresh:
+        tg_text("Anuvio: every question in questions.yaml has been used. Add more to keep the weekly post going.")
+        return
+    if len(fresh) <= 3:
+        tg_text(f"Anuvio heads up: only {len(fresh)} unused questions left in questions.yaml.")
+    q = fresh[0]
+    number = len(history_ids("anuvio")) + 1
+
+    MEDIA.mkdir(exist_ok=True)
+    out = MEDIA / f"anuvio-{now().strftime('%Y%m%d')}-{number}.jpg"
+    graphics.anuvio_card(q, number, c["brand"], out)
+    caption = (
+        f"Interview Question of the Week\n\n{q}\n\n"
+        f"How would you answer? Drop it in the comments.\n\n"
+        f"Want to practice out loud with a coach before interview day? anuvio.app\n\n"
+        f"{c['hashtags']}"
+    )
+    post = {"id": uuid.uuid4().hex[:10], "kind": "anuvio", "ref": q, "title": f"Question {number}",
+            "image": str(out.relative_to(ROOT)), "caption": caption, "created": now().isoformat()}
+    send_preview(post)
+    pending = load("pending.json", {})
+    pending[post["id"]] = post
+    save("pending.json", pending)
+    print(f"Prepared Anuvio question {number}")
+
+
+# ---------- Meta publishing ----------
+
+def graph(method, path, **params):
+    params["access_token"] = params.get("access_token") or env("META_SYSTEM_TOKEN")
+    r = requests.request(method, f"{GRAPH}/{path}", data=params if method == "POST" else None,
+                         params=params if method == "GET" else None, timeout=90)
+    body = r.json()
+    if "error" in body:
+        raise RuntimeError(f"Meta error on {path}: {body['error'].get('message')}")
+    return body
+
+
+def public_urls(rel_path):
+    repo = env("GITHUB_REPOSITORY")
+    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    return [f"https://cdn.jsdelivr.net/gh/{repo}@{sha}/{rel_path}",
+            f"https://raw.githubusercontent.com/{repo}/{sha}/{rel_path}"]
+
+
+def post_instagram(ig_id, image_urls, caption):
+    last = None
+    for url in image_urls:
+        try:
+            creation = graph("POST", f"{ig_id}/media", image_url=url, caption=caption)["id"]
+            for _ in range(20):
+                status = graph("GET", creation, fields="status_code").get("status_code")
+                if status == "FINISHED":
+                    break
+                if status == "ERROR":
+                    raise RuntimeError("Instagram could not process the image")
+                time.sleep(3)
+            media_id = graph("POST", f"{ig_id}/media_publish", creation_id=creation)["id"]
+            link = graph("GET", media_id, fields="permalink").get("permalink", "")
+            return link or f"instagram media {media_id}"
+        except Exception as e:
+            last = e
+    raise last
+
+
+def post_facebook(page_id, image_urls, caption):
+    page_token = graph("GET", page_id, fields="access_token")["access_token"]
+    res = graph("POST", f"{page_id}/photos", url=image_urls[0], message=caption, access_token=page_token)
+    return f"https://www.facebook.com/{res.get('post_id', res.get('id'))}"
+
+
+def publish(post):
+    kind = post["kind"]
+    if kind == "furfound" and not DRY:
+        if not still_available(post["ref"], post["species"]):
+            return None, f"{post['title']} is no longer listed as available, so nothing was posted. Tap Different pet next time or wait for tomorrow."
+    if DRY:
+        return ["dry run"], None
+    urls = public_urls(post["image"])
+    prefix = kind.upper()
+    links = []
+    for channel in CFG[kind]["post_to"]:
+        if channel == "instagram":
+            links.append(post_instagram(env(f"{prefix}_IG_USER_ID"), urls, post["caption"]))
+        elif channel == "facebook":
+            links.append(post_facebook(env(f"{prefix}_PAGE_ID"), urls, post["caption"]))
+    return links, None
+
+
+# ---------- poll ----------
+
+def finish(post, status, note=None):
+    hist = load("history.json", [])
+    hist.append({"kind": post["kind"], "ref": post["ref"], "title": post["title"],
+                 "status": status, "date": now().isoformat(), "note": note})
+    save("history.json", hist)
+    try:
+        if post.get("telegram_message_id"):
+            tg("editMessageReplyMarkup", chat_id=env("TELEGRAM_CHAT_ID"),
+               message_id=post["telegram_message_id"], reply_markup={"inline_keyboard": []})
+    except Exception:
+        pass
+
+
+def poll():
+    tstate = load("telegram.json", {"offset": 0})
+    pending = load("pending.json", {})
+    me = str(env("TELEGRAM_CHAT_ID"))
+
+    updates = tg("getUpdates", offset=tstate["offset"], timeout=0, allowed_updates=["callback_query"])
+    for u in updates:
+        tstate["offset"] = u["update_id"] + 1
+        cq = u.get("callback_query")
+        if not cq or str(cq["from"]["id"]) != me:
+            continue
+        action, _, pid = (cq.get("data") or "").partition(":")
+        post = pending.get(pid)
+        if not post:
+            tg("answerCallbackQuery", callback_query_id=cq["id"], text="That preview already expired or was handled.")
+            continue
+
+        if action == "ok":
+            tg("answerCallbackQuery", callback_query_id=cq["id"], text="Publishing...")
+            try:
+                links, blocked = publish(post)
+            except Exception as e:
+                tg_text(f"{post['kind'].upper()} publish failed: {e}\nThe preview is still pending; tap Post it to retry.")
+                continue
+            pending.pop(pid)
+            if blocked:
+                finish(post, "unavailable", blocked)
+                tg_text(blocked)
+            else:
+                finish(post, "posted", " | ".join(links))
+                tg_text(f"Posted {post['title']}:\n" + "\n".join(links))
+        elif action == "skip":
+            pending.pop(pid)
+            finish(post, "skipped")
+            tg("answerCallbackQuery", callback_query_id=cq["id"], text="Skipped. Nothing posted.")
+        elif action == "next" and post["kind"] == "furfound":
+            pending.pop(pid)
+            finish(post, "skipped")
+            save("pending.json", pending)
+            tg("answerCallbackQuery", callback_query_id=cq["id"], text="Finding another pet...")
+            prepare_furfound(extra_exclude=[post["ref"]])
+            pending = load("pending.json", {})
+        save("pending.json", pending)
+
+    # expire stale previews; nothing auto posts
+    limit = timedelta(hours=CFG.get("approval_hours", 14))
+    for pid, post in list(pending.items()):
+        if now() - datetime.fromisoformat(post["created"]) > limit:
+            pending.pop(pid)
+            finish(post, "expired")
+            tg_text(f"{post['kind'].upper()} preview for {post['title']} expired without approval. Nothing was posted.")
+
+    save("pending.json", pending)
+    save("telegram.json", tstate)
+    prune_media(pending)
+
+
+def prune_media(pending, keep_days=21):
+    keep = {p["image"] for p in pending.values()}
+    cutoff = time.time() - keep_days * 86400
+    for f in MEDIA.glob("*.jpg"):
+        if str(f.relative_to(ROOT)) not in keep and f.stat().st_mtime < cutoff:
+            f.unlink()
+
+
+# ---------- helpers ----------
+
+def whoami():
+    pages = graph("GET", "me/accounts", fields="name,id,instagram_business_account{id,username}")
+    for p in pages.get("data", []):
+        ig = p.get("instagram_business_account") or {}
+        print(f"Page: {p['name']}  PAGE_ID={p['id']}  IG: {ig.get('username', 'not linked')}  IG_USER_ID={ig.get('id', '')}")
+    if not pages.get("data"):
+        print("No Pages found. Make sure the system user was assigned the Pages in Business Settings.")
+
+
+def demo():
+    MEDIA.mkdir(exist_ok=True)
+    from PIL import Image, ImageDraw
+    ph = Image.new("RGB", (1200, 1000), (196, 170, 140))
+    d = ImageDraw.Draw(ph)
+    for i in range(0, 1000, 8):
+        d.line((0, i, 1200, i), fill=(196 - i // 20, 170 - i // 25, 140 - i // 30))
+    ph.save(MEDIA / "demo-photo.jpg")
+    graphics.furfound_card(MEDIA / "demo-photo.jpg", {"name": "Biscuit", "details": "Adult male Labrador Retriever Mix",
+                                                       "shelter": "Stray Rescue of St. Louis", "place": "St. Louis, MO"},
+                           CFG["furfound"]["brand"], MEDIA / "demo-furfound.jpg")
+    q = yaml.safe_load((ROOT / "questions.yaml").read_text())["questions"][1]
+    graphics.anuvio_card(q, 1, CFG["anuvio"]["brand"], MEDIA / "demo-anuvio.jpg")
+    (MEDIA / "demo-photo.jpg").unlink()
+    print("Wrote media/demo-furfound.jpg and media/demo-anuvio.jpg")
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    if args[:2] == ["prepare", "furfound"] and CFG["furfound"]["enabled"]:
+        prepare_furfound()
+    elif args[:2] == ["prepare", "anuvio"] and CFG["anuvio"]["enabled"]:
+        prepare_anuvio()
+    elif args[:1] == ["poll"]:
+        poll()
+    elif args[:1] == ["whoami"]:
+        whoami()
+    elif args[:1] == ["demo"]:
+        demo()
+    else:
+        print(__doc__)

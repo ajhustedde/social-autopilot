@@ -1,0 +1,35 @@
+# Social Autopilot settings. Secrets (keys, tokens) never go here; they live in GitHub Secrets.
+
+graph_version: v23.0          # Meta Graph API version; bump when Meta retires it
+approval_hours: 14            # unapproved previews expire after this many hours (never auto post)
+
+furfound:
+  enabled: true
+  postal_code: "63101"        # center of the search area (St. Louis)
+  radius_miles: 250
+  species_rotation: [dogs, cats]   # alternates by day
+  avoid_repeat_days: 365      # never feature the same pet twice within this window
+  post_to: [instagram]        # add facebook once a FurFound Page exists
+  brand:
+    background: "#FBF6EE"
+    ink: "#1F2A2E"
+    accent: "#D9653B"
+    muted: "#6B7377"
+    wordmark: "FurFound"
+    tag_text: "Adoptable near St. Louis"
+    cta: "A new adoptable pet every day"
+  hashtags:
+    dogs: "#adoptdontshop #rescuedog #stlouis #stlpets #dogsofstl #adoptme"
+    cats: "#adoptdontshop #rescuecat #stlouis #stlpets #catsofstl #adoptme"
+
+anuvio:
+  enabled: true
+  post_to: [instagram, facebook]
+  brand:
+    background: "#0F1B2D"
+    ink: "#F4F1EA"
+    accent: "#E3B65B"
+    muted: "#8E99A8"
+    wordmark: "Anuvio"
+    cta: "Answer in the comments"
+  hashtags: "#CRNA #CRNAschool #SRNA #CRNAinterview #ICUnurse #futureCRNA"

@@ -10,7 +10,7 @@ furfound:
   radius_miles: 100           # social posts stay local; the app itself uses 250
   species_rotation: [dogs, cats]   # alternates by day
   avoid_repeat_days: 365      # never feature the same pet twice within this window
-  post_to: [instagram]        # add facebook once a FurFound Page exists
+  post_to: [instagram, facebook]
   brand:
     background: "#FBF6EE"
     ink: "#1F2A2E"

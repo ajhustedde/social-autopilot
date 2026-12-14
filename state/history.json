@@ -22,5 +22,13 @@
     "status": "expired",
     "date": "2026-12-13T09:46:31.106625-06:00",
     "note": null
+  },
+  {
+    "kind": "furfound",
+    "ref": "22948391",
+    "title": "Figaro",
+    "status": "expired",
+    "date": "2026-12-13T23:04:52.020676-06:00",
+    "note": null
   }
 ]

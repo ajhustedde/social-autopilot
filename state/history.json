@@ -54,5 +54,13 @@
     "status": "expired",
     "date": "2026-12-15T22:59:38.234713-06:00",
     "note": null
+  },
+  {
+    "kind": "furfound",
+    "ref": "22976835",
+    "title": "Lesha",
+    "status": "expired",
+    "date": "2026-12-16T21:58:11.871890-06:00",
+    "note": null
   }
 ]

@@ -62,5 +62,13 @@
     "status": "expired",
     "date": "2026-12-16T21:58:11.871890-06:00",
     "note": null
+  },
+  {
+    "kind": "furfound",
+    "ref": "22231412",
+    "title": "Jeeves",
+    "status": "expired",
+    "date": "2026-12-17T22:30:11.387136-06:00",
+    "note": null
   }
 ]

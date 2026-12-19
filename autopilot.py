@@ -603,6 +603,20 @@ if __name__ == "__main__":
         prepare_pinned()
     elif args[:1] == ["ad"]:
         make_ad()
+    elif args[:1] == ["tgdebug"]:
+        base = f"https://api.telegram.org/bot{env('TELEGRAM_BOT_TOKEN')}/"
+        me = requests.get(base + "getMe", timeout=30).json()
+        print("bot:", me.get("result", {}).get("username"))
+        wh = requests.get(base + "getWebhookInfo", timeout=30).json()
+        print("webhook url set:", bool(wh.get("result", {}).get("url")), "pending:", wh.get("result", {}).get("pending_update_count"), "last error:", wh.get("result", {}).get("last_error_message"))
+        up = requests.post(base + "getUpdates", json={"timeout": 0, "allowed_updates": ["message", "callback_query"]}, timeout=30).json()
+        res = up.get("result", [])
+        print("ok:", up.get("ok"), "count:", len(res), "desc:", up.get("description"))
+        for u in res[-10:]:
+            kind = [k for k in u if k != "update_id"]
+            cq = u.get("callback_query") or {}
+            print(u["update_id"], kind, "from", str((cq.get("from") or (u.get("message") or {}).get("from") or {}).get("id", ""))[-4:], cq.get("data", ""))
+        print("saved offset:", load("telegram.json", {}).get("offset"))
     elif args[:1] == ["whoami"]:
         whoami()
     elif args[:1] == ["demo"]:

@@ -70,5 +70,13 @@
     "status": "expired",
     "date": "2026-12-17T22:30:11.387136-06:00",
     "note": null
+  },
+  {
+    "kind": "furfound",
+    "ref": "22193980",
+    "title": "Tigger",
+    "status": "expired",
+    "date": "2026-12-18T22:21:58.076417-06:00",
+    "note": null
   }
 ]

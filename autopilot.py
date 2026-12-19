@@ -603,6 +603,25 @@ if __name__ == "__main__":
         prepare_pinned()
     elif args[:1] == ["ad"]:
         make_ad()
+    elif args[:1] == ["tgwatch"]:
+        base = f"https://api.telegram.org/bot{env('TELEGRAM_BOT_TOKEN')}/"
+        requests.post(base + "sendMessage", json={"chat_id": env("TELEGRAM_CHAT_ID"),
+            "text": "TEST: tap the button below so I can see if taps reach the bot.",
+            "reply_markup": {"inline_keyboard": [[{"text": "Tap me", "callback_data": "test:1"}]]}}, timeout=30)
+        print("test message sent")
+        end = time.time() + 180
+        while time.time() < end:
+            r = requests.post(base + "getUpdates", json={"timeout": 25, "allowed_updates": ["message", "callback_query"]}, timeout=40).json()
+            if not r.get("ok"):
+                print("getUpdates error:", r.get("error_code"), r.get("description"))
+                time.sleep(5)
+                continue
+            for u in r.get("result", []):
+                cq = u.get("callback_query") or {}
+                print("GOT", u["update_id"], [k for k in u if k != "update_id"], cq.get("data", ""), "from matches chat id:", str((cq.get("from") or {}).get("id")) == str(env("TELEGRAM_CHAT_ID")))
+                if cq:
+                    requests.post(base + "answerCallbackQuery", json={"callback_query_id": cq["id"], "text": "Got it! Taps are working."}, timeout=30)
+        print("watch done")
     elif args[:1] == ["tgdebug"]:
         base = f"https://api.telegram.org/bot{env('TELEGRAM_BOT_TOKEN')}/"
         me = requests.get(base + "getMe", timeout=30).json()

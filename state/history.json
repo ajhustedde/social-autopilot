@@ -78,5 +78,13 @@
     "status": "expired",
     "date": "2026-12-18T22:21:58.076417-06:00",
     "note": null
+  },
+  {
+    "kind": "furfound",
+    "ref": "22785239",
+    "title": "Ruckus",
+    "status": "expired",
+    "date": "2026-12-19T21:51:50.676262-06:00",
+    "note": null
   }
 ]

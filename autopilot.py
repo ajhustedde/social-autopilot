@@ -283,7 +283,8 @@ def prepare_furfound(extra_exclude=()):
 def prepare_anuvio():
     c = CFG["anuvio"]
     questions = yaml.safe_load((ROOT / "questions.yaml").read_text())["questions"]
-    used = history_ids("anuvio") | {p["ref"] for p in load("pending.json", {}).values()}
+    posted = [h["ref"] for h in load("history.json", []) if h["kind"] == "anuvio" and h["status"] == "posted"]
+    used = set(posted) | {p["ref"] for p in load("pending.json", {}).values()}
     fresh = [q for q in questions if q not in used]
     if not fresh:
         tg_text("Anuvio: every question in questions.yaml has been used. Add more to keep the weekly post going.")
@@ -291,7 +292,7 @@ def prepare_anuvio():
     if len(fresh) <= 3:
         tg_text(f"Anuvio heads up: only {len(fresh)} unused questions left in questions.yaml.")
     q = fresh[0]
-    number = len(history_ids("anuvio")) + 1
+    number = len(posted) + 1
 
     MEDIA.mkdir(exist_ok=True)
     out = MEDIA / f"anuvio-{now().strftime('%Y%m%d')}-{number}.jpg"

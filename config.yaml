@@ -1,6 +1,7 @@
 # Social Autopilot settings. Secrets (keys, tokens) never go here; they live in GitHub Secrets.
 
 graph_version: v23.0          # Meta Graph API version; bump when Meta retires it
+auto_post: true             # true = post right away and message Telegram after; false = wait for a Post it tap
 approval_hours: 14            # unapproved previews expire after this many hours (never auto post)
 
 furfound:

@@ -90,6 +90,8 @@ def tg_text(text):
 
 
 def send_preview(post):
+    if CFG.get("auto_post"):
+        return  # automatic mode: no approval message, autopublish posts it after the image is pushed
     buttons = [[{"text": "Post it", "callback_data": f"ok:{post['id']}"},
                 {"text": "Skip", "callback_data": f"skip:{post['id']}"}]]
     if post["kind"] == "furfound":
@@ -549,6 +551,27 @@ def poll():
     prune_media(pending)
 
 
+def autopublish():
+    """Automatic mode: publish every pending post right away and tell AJ on Telegram afterward."""
+    pending = load("pending.json", {})
+    for pid, post in list(pending.items()):
+        try:
+            links, blocked = publish(post)
+        except Exception as e:
+            tg_text(f"{post['kind'].upper()} auto post failed for {post['title']}: {e}\nIt will retry on the next run.")
+            continue
+        pending.pop(pid)
+        if blocked:
+            finish(post, "unavailable", blocked)
+            tg_text(f"{post['title']} was adopted or pulled before posting, so nothing went out today.")
+        else:
+            finish(post, "posted", " | ".join(links))
+            tg_text(f"Posted {post['title']} automatically:\n" + "\n".join(links) +
+                    "\n\nDon't like it? Open the post in Instagram or Facebook and delete it.")
+        save("pending.json", pending)
+    save("pending.json", pending)
+
+
 def prune_media(pending, keep_days=21):
     keep = {p["image"] for p in pending.values()}
     cutoff = time.time() - keep_days * 86400
@@ -597,6 +620,8 @@ if __name__ == "__main__":
         prepare_furfound()
     elif args[:2] == ["prepare", "anuvio"] and CFG["anuvio"]["enabled"]:
         prepare_anuvio()
+    elif args[:1] == ["autopublish"]:
+        autopublish()
     elif args[:1] == ["poll"]:
         poll()
     elif args[:2] == ["prepare", "pinned"]:

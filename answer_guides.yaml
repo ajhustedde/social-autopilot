@@ -1,0 +1,166 @@
+# Full answer guides for the Facebook group version of each Interview Question of the Week.
+# Keyed by the exact question text in questions.yaml so the group and Instagram always match.
+guides:
+  "Your patient on norepinephrine keeps dropping their MAP. Walk us through what you check and what you do next.":
+    looking_for: |
+      A calm, systematic approach. They want to see you confirm the problem is real, check the patient before the pump, think through the causes, and escalate early. Knowing how norepinephrine actually works is a big plus.
+    answer: |
+      "First I make sure the number is real. I look at the art line waveform for dampening, level and zero the transducer, and compare it to a cuff pressure.
+
+      Then I look at the patient, not just the monitor: mental status, heart rate and rhythm, skin, urine output, and my latest lactate.
+
+      Next I check the drip itself. Is it running through a central line, is the line patent, did the bag run dry, did someone flush or bolus that line?
+
+      Then I think about why. Is this hypovolemia or bleeding, worsening sepsis and vasodilation, a cardiac cause like a new arrhythmia or poor contractility, or something obstructive like a tension pneumothorax or tamponade?
+
+      While I work through that, I titrate the norepinephrine within my ordered range, give fluid if they are volume responsive, and call the provider early with a clear SBAR. If we keep climbing, I would ask about adding vasopressin, checking a cortisol or starting stress dose steroids, and getting an echo."
+    followups:
+      - How does norepinephrine work at the receptor level?
+      - When would you add vasopressin, and how does it work differently?
+      - How do you decide if your patient is fluid responsive?
+      - What findings would make you think this is cardiogenic and not distributive?
+
+  "Describe the most unstable patient you have cared for. How did you decide what to fix first?":
+    looking_for: |
+      Real acuity, clear priorities, and teamwork. They want to hear you think in order (airway, breathing, circulation), stay calm, communicate, and reflect on what you learned. Keep the story tight and make YOUR actions the center of it.
+    answer: |
+      "I was caring for a patient after a liver resection who suddenly became tachycardic in the 140s with a MAP in the 50s and a falling hemoglobin.
+
+      My first priority was making sure the airway and breathing were safe, so I checked mental status and oxygenation. Once I knew those were stable, circulation was the problem. I called the surgical team and the rapid response nurse, started a fluid bolus, and got blood running through two large bore IVs while we activated the massive transfusion protocol.
+
+      I gave a clear SBAR when the team arrived, took over the infuser and labs, and kept a running set of vitals and products given.
+
+      The patient went back to the OR for bleeding and recovered. What I took from it: name the biggest threat to life first, say it out loud, and assign tasks so nothing gets missed."
+    followups:
+      - What would you do differently if it happened again?
+      - What hemodynamic numbers or labs guided your decisions?
+      - How did you communicate with the provider and the team?
+      - How did you take care of yourself after that shift?
+
+  "Explain the oxyhemoglobin dissociation curve and what shifts it to the right.":
+    looking_for: |
+      A clear explanation in plain words, not memorized buzzwords. They want the shape of the curve, what a shift actually means for the patient, and a clinical connection.
+    answer: |
+      "The curve shows the relationship between the partial pressure of oxygen in the blood and how saturated hemoglobin is. It is S shaped because each oxygen that binds makes it easier for the next one to bind.
+
+      The P50, the PaO2 where hemoglobin is 50 percent saturated, is normally about 27 mmHg.
+
+      A right shift means hemoglobin holds oxygen less tightly, so it unloads more oxygen to the tissues. Things that shift it right are increased CO2, acidosis, increased temperature, and increased 2,3 DPG. That is the Bohr effect, and it makes sense: working tissue is warm, acidic, and full of CO2, so it gets more oxygen.
+
+      A left shift is the opposite: alkalosis, hypothermia, low 2,3 DPG like in banked blood, carbon monoxide, and fetal hemoglobin.
+
+      Clinically, the flat top of the curve is why an SpO2 of 90 percent still means a PaO2 around 60, but once you fall off that shoulder, saturation drops fast."
+    followups:
+      - What is a normal P50, and what does a higher P50 mean?
+      - Why does stored blood shift the curve to the left?
+      - How does carbon monoxide affect the curve and your pulse oximeter?
+      - What is the Haldane effect?
+
+  "You see a coworker make a medication error and say nothing. What do you do?":
+    looking_for: |
+      Patient safety first, every time. They also want to see professionalism and a just culture mindset: you address it directly and respectfully, you make sure it gets reported, and you do not ignore it to keep the peace.
+    answer: |
+      "My first priority is the patient. I would make sure the patient is safe, assess for any effects of the error, and make sure the provider knows if anything needs to be done right away.
+
+      Then I would talk to my coworker privately and directly. Something like, 'Hey, I think the dose that was given may not have matched the order. Can we look at it together?' Most of the time people want to do the right thing and just need a nudge.
+
+      I would encourage them to report it through our safety system and offer to help. If they refused, or if the patient was harmed, I would go to the charge nurse and file the report myself.
+
+      Reporting is not about getting someone in trouble. It is how we find the system problems that caused the error so it does not happen to the next patient."
+    followups:
+      - What if the coworker was your close friend?
+      - What if it was a physician or a CRNA who made the error?
+      - Tell us about a medication error you made.
+      - What does just culture mean to you?
+
+  "Tell us about a time you failed. What changed in your practice afterward?":
+    looking_for: |
+      Honesty, ownership, and growth. A real failure, not a disguised strength. No blaming others. The most important part is the specific change you made afterward and how it shows up in your practice today.
+    answer: |
+      "Early in my ICU career I had a septic patient whose lactate was slowly trending up over my shift. The vitals looked okay, so I documented it and planned to bring it up on rounds instead of calling right away.
+
+      By morning the patient was on two pressors. The team told me they wished they had known sooner, and they were right. I owned that.
+
+      What changed: I stopped waiting for vital signs to prove a trend. Now I set my own escalation triggers at the start of every shift, and if a value is trending the wrong way, I call early, even if it feels small. I also started asking newer nurses I precept what their triggers are.
+
+      It was a hard lesson, but it made me a much safer nurse."
+    followups:
+      - How did that experience make you feel?
+      - What feedback did you get, and how did you take it?
+      - How would you handle failing an exam in anesthesia school?
+      - Tell us about a time you received criticism you disagreed with.
+
+  "How does propofol work, and what side effects do you watch for?":
+    looking_for: |
+      Solid basic pharmacology from the ICU. You do not need to sound like a CRNA yet, but you should know the mechanism, why it drops blood pressure, and the serious risks with long infusions.
+    answer: |
+      "Propofol works mainly on the GABA A receptor. It increases chloride flow into the neuron, which hyperpolarizes the cell and causes sedation and, at higher doses, general anesthesia. It works fast and wears off fast because it redistributes out of the brain quickly.
+
+      The side effects I watch for most are hypotension, from vasodilation and some myocardial depression, and respiratory depression or apnea. It also burns on injection.
+
+      With longer infusions I monitor triglycerides and watch for pancreatitis, and I am always thinking about propofol infusion syndrome: unexplained metabolic acidosis, rising lactate, rhabdomyolysis, hyperkalemia, and heart failure, usually with high doses for a long time.
+
+      Because it is a lipid emulsion, it supports bacterial growth, so we use strict aseptic technique and change the tubing and bottle on schedule. It also has some antiemetic effect, which is one reason it is popular in anesthesia."
+    followups:
+      - Why does propofol cause hypotension?
+      - What is context sensitive half time, and how does propofol compare?
+      - How would you dose propofol differently for an elderly patient?
+      - What would make you suspect propofol infusion syndrome?
+
+  "Your ventilated patient's ETCO2 suddenly drops to zero. What is on your differential?":
+    looking_for: |
+      Fast, safe action. A sudden drop to zero means CO2 is not reaching the sensor. They want to see you go to the patient first, think through the airway and the circuit, and not miss a cardiac arrest.
+    answer: |
+      "A sudden drop to zero means no CO2 is getting to the sensor, so I think of it as an emergency until I prove otherwise.
+
+      First I check the patient: do they have a pulse, are they moving air, what is the SpO2 doing?
+
+      My differential:
+      Disconnection of the circuit or the sampling line
+      Accidental extubation or a tube that slipped into the esophagus
+      Complete obstruction, like a kinked tube or a mucus plug
+      Equipment or monitor failure
+      Cardiac arrest or a massive drop in pulmonary blood flow, like a large PE
+
+      I would take the patient off the vent and bag them on 100 percent oxygen, check chest rise and breath sounds, check tube placement, pass a suction catheter, and call for help. If there is no pulse, I start CPR."
+    followups:
+      - What does DOPE stand for, and how do you use it?
+      - How is a sudden drop to zero different from a slow decline?
+      - What does ETCO2 tell you during CPR?
+      - What is a normal gap between ETCO2 and PaCO2, and what widens it?
+
+  "Anesthesia school is three years of nonstop pressure. How will you handle the stress?":
+    looking_for: |
+      Self awareness and a real plan. Not "I work well under pressure." They want specific habits you already use, a support system that understands the commitment, and proof you have handled stress before.
+    answer: |
+      "I have already learned a lot about how I handle stress from working in a Level 1 trauma ICU, and I know what works for me.
+
+      First, structure. I plan my week, block study time like it is a shift, and protect my sleep.
+
+      Second, habits that reset me. For me that is exercise almost every day. It is not optional, it is how I stay sharp.
+
+      Third, support. My family knows what these three years will look like because we talked about it before I applied, including finances and time. I also plan to build a study group early, because the people next to you in school understand it better than anyone.
+
+      And finally, I ask for help early. If I am struggling with a topic, I go to faculty in week one, not week five."
+    followups:
+      - Tell us about a time stress affected your performance.
+      - What does your support system look like?
+      - How will you handle not working, or working less, during school?
+      - What would you do if you failed an exam?
+
+  "Explain preload and afterload, and how you would change each at the bedside.":
+    looking_for: |
+      Clear definitions and the ability to connect physiology to real interventions you have done in the ICU. Bonus points for Frank Starling and for knowing which drugs affect which side.
+    answer: |
+      "Preload is the stretch on the ventricle at the end of diastole, basically how full the heart is before it contracts. We estimate it with things like CVP or wedge pressure, but those are pressures standing in for volume. Through the Frank Starling mechanism, more stretch means a stronger contraction, up to a point.
+
+      To increase preload, I give fluids or blood, raise the legs, or use Trendelenburg. To decrease it, I give diuretics, venodilators like nitroglycerin, or sit the patient up.
+
+      Afterload is the resistance the ventricle has to push against to eject blood. For the left ventricle we estimate it with SVR, and for the right ventricle, PVR.
+
+      To increase afterload, I use vasoconstrictors like phenylephrine, norepinephrine, or vasopressin. To decrease it, I use vasodilators like nicardipine, nitroprusside, or hydralazine, which is especially helpful in heart failure because the weak heart can pump more easily."
+    followups:
+      - Explain the Frank Starling curve.
+      - Why does lowering afterload help a patient in heart failure?
+      - How does nitroglycerin act differently at low doses than at high doses?
+      - What are the limits of using CVP to judge volume status?

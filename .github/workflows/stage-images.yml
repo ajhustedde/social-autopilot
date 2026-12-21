@@ -1,0 +1,26 @@
+name: Stage group images
+on: workflow_dispatch
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.parse
+          tok=os.environ["T"]; sha=os.environ["GITHUB_SHA"]; v="v23.0"
+          def call(url, data=None):
+              req=urllib.request.Request(url, data=urllib.parse.urlencode(data).encode() if data else None)
+              return json.load(urllib.request.urlopen(req))
+          page="1499591893233265"
+          ptok=call(f"https://graph.facebook.com/{v}/{page}?fields=access_token&access_token={tok}")["access_token"]
+          out={}
+          for i in range(1,10):
+              src=f"https://raw.githubusercontent.com/ajhustedde/social-autopilot/{sha}/assets/group/q{i}.jpg"
+              r=call(f"https://graph.facebook.com/{v}/{page}/photos", {"url":src,"published":"false","access_token":ptok})
+              im=call(f"https://graph.facebook.com/{v}/{r['id']}?fields=images&access_token={ptok}")["images"][0]["source"]
+              out[i]=im
+          print("URLS_JSON="+json.dumps(out))
+          PY
+        env:
+          T: ${{ secrets.META_SYSTEM_TOKEN }}
